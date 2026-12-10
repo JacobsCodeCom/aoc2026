@@ -1,0 +1,5 @@
+inputs
+.env
+.venv/
+__pycache__/
+i1.txt
