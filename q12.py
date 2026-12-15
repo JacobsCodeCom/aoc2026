@@ -87,15 +87,49 @@ def getRooms(data):
             mundane[currentRoom] = getGrid(splitted)
 
     return mundane, recursive
+
+def expandPosition():
+    pass
         
-def expandInMundane(mundane, recursive, startRoom):
+def expandInMundane(mundane, recursive, currentRoom):
     result = {}
 
-    for pos, otherRoom in recursive[startRoom].items():
-        print(pos, value, startRoom)
-        exit()
+    baseWidth = 0
+    baseHeight = 0
+
+    for _, otherRoom in recursive[startRoom].items():
+        for otherRoomPosition, value in mundane[otherRoom].items():
+            otherRow, otherCol = otherRoomPosition
+            result[(baseHeight + otherRow, baseWidth + otherCol)] = value
+
+        lastHeight, lastWidth = list(mundane[otherRoom])[-1]
+
+        baseHeight += lastHeight + 1
+        baseWidth += lastWidth + 1 
+
+    return result
+
+def expandInRecursive(mundane, recursive, startRoom, depth = 1):
+    result = recursive[startRoom].copy()
+
+    while depth > 0:
+        currentResult = 
+        for pos, otherRoom in result.copy().items():
+            row, col = pos
+
+            for otherRoomPosition, value in recursive[otherRoom].items():
+                otherRow, otherCol = otherRoomPosition
+
+                newPos = (row * 5 + otherRow, col * 5 + otherCol)
+                result[newPos] = value
+        depth -= 1
+
+    return expandInMundane(mundane, recursive, result)
+
 
 mundane, recursive = getRooms(data)
-expandInMundane(mundane, recursive, "T")
+expanded = expandInRecursive(mundane, recursive, "T", 2)
 
-print(mundane)
+
+
+print(expanded, len(expanded))
