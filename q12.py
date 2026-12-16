@@ -201,20 +201,48 @@ def expandInRecursive(mundane, recursive, currentRoom, depth = 1):
     
     return expandInRecursive(mundane, recursive, newRoom, depth - 1)
 
+def getAllStartPos(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth):
+    result = []
+
+    for row in range(sideLengthBigMap):
+        room = getItemFromPos(mundane, recursive, (row,0), "T", sideLengthSmallMap, recursiveDepth)
+        if room == ".":
+            result.append((row, 0))
+
+    return result
+        
+def findPathToSafety(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth, allPos):
+    result = [allPos]
+    seenNodes = set()
+
+    while True:
+       # print(seenNodes)
+        lastNodes = result[-1]
+
+        newLastNodes = []
+        for l in lastNodes:
+            neighbors = getPassableNeighbors(mundane, recursive, l, "T", sideLengthSmallMap, sideLengthBigMap, recursiveDepth) #getNeighbors(grid, seenNodes, l)
+            for n in neighbors:
+                if n[1] == sideLengthSmallMap:
+                    return len(result)
+            newLastNodes.extend(neighbors)
+            seenNodes.update(neighbors)
+        result.append(newLastNodes)
+
+
 mundane, recursive = getRooms(data)
-recursiveDepth = 1
+recursiveDepth = 0
 
 sideLengthSmallMap = int(math.sqrt(len(recursive["T"])))
 sideLengthBigMap = int(math.pow(int(math.sqrt(len(recursive["T"]))), recursiveDepth + 2))
 
-rooms = ""
+startPos = getAllStartPos(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth)
+lengthOfPath = findPathToSafety(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth, startPos)
+print(startPos, lengthOfPath)
+exit()
 
-for row in range(sideLengthBigMap):
-    room = getItemFromPos(mundane, recursive, (row,0), "T", sideLengthSmallMap, recursiveDepth)
-    n = getPassableNeighbors(mundane, recursive, (row, 0), "T", sideLengthSmallMap, sideLengthBigMap, recursiveDepth)
-    print("currentRoom:", room, (row, 0), n)
 
-expanded = expandInRecursive(mundane, recursive, recursive[startRoom], 1) # expandInMundane(mundane, recursive, recursive[startRoom])
+expanded = expandInRecursive(mundane, recursive, recursive[startRoom], recursiveDepth) # expandInMundane(mundane, recursive, recursive[startRoom])
 printMap(expanded)
 ##finalMap = expandInMundane(mundane, recursive, expanded)
 
