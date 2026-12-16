@@ -90,46 +90,85 @@ def getRooms(data):
 
 def expandPosition():
     pass
-        
-def expandInMundane(mundane, recursive, currentRoom):
+
+def printMap(map):
+    lastRow, lastCol = list(map)[-1]
+    for row in range(lastRow + 1):
+        rowToPrint = ""
+        for col in range(lastCol + 1):
+            rowToPrint += map[(row,col)]
+        print(rowToPrint)
+
+
+import math
+def expandInMundane(mundane, recursive, recursiveToExpand):
     result = {}
 
-    baseWidth = 0
-    baseHeight = 0
+    for basePos, otherRoom in recursiveToExpand.items():
+        baseRow, baseCol = basePos
 
-    for _, otherRoom in recursive[startRoom].items():
+        numberOfItems = int(math.sqrt(len(mundane[otherRoom])))
         for otherRoomPosition, value in mundane[otherRoom].items():
             otherRow, otherCol = otherRoomPosition
-            result[(baseHeight + otherRow, baseWidth + otherCol)] = value
 
-        lastHeight, lastWidth = list(mundane[otherRoom])[-1]
+            newRow = baseRow * numberOfItems + otherRow
+            newCol = baseCol * numberOfItems + otherCol
 
-        baseHeight += lastHeight + 1
-        baseWidth += lastWidth + 1 
+            result[(newRow, newCol)] = value
+        #printMap(result)
 
     return result
 
-def expandInRecursive(mundane, recursive, startRoom, depth = 1):
-    result = recursive[startRoom].copy()
+# 1, 1
+# 6, 6
+# 26, 26
+# 126, 126
+# 6, 10 = t
 
-    while depth > 0:
-        currentResult = 
-        for pos, otherRoom in result.copy().items():
-            row, col = pos
+def getRoomFromPos(mundane, recursive, currentPos, currentRoom, sideLength, depth = 1):
+    for i in range(depth + 1):
+        baseRow, baseCol = currentPos
 
-            for otherRoomPosition, value in recursive[otherRoom].items():
-                otherRow, otherCol = otherRoomPosition
+        newRow = baseRow % sideLength + (i * sideLength)
+        newCol = baseCol % sideLength + (i * sideLength)
+        currentPos = (newRow,newCol)
+       # currentRoom = recursive[currentRoom][currentPos]
+        print(currentPos, currentRoom)
 
-                newPos = (row * 5 + otherRow, col * 5 + otherCol)
-                result[newPos] = value
-        depth -= 1
 
-    return expandInMundane(mundane, recursive, result)
 
+    return currentPos
+
+
+def expandInRecursive(mundane, recursive, currentRoom, depth = 1):
+    print(depth)
+    if depth == 0:
+        return currentRoom
+
+    newRoom = {}
+    for pos, value in currentRoom.items():
+        baseRow, baseCol = pos
+        otherR = recursive[value]
+        numberOfItems = int(math.sqrt(len(otherR)))
+
+        for otherPos, otherValue in otherR.items():
+            otherRow, otherCol = otherPos
+
+            newRow = baseRow * numberOfItems + otherRow
+            newCol = baseCol * numberOfItems + otherCol
+
+            newRoom[(newRow, newCol)] = otherValue
+    
+    return expandInRecursive(mundane, recursive, newRoom, depth - 1)
 
 mundane, recursive = getRooms(data)
-expanded = expandInRecursive(mundane, recursive, "T", 2)
+
+room = getRoomFromPos(mundane, recursive, (1,3), "T", 5, 1)
+expanded = expandInRecursive(mundane, recursive, recursive[startRoom], 1) # expandInMundane(mundane, recursive, recursive[startRoom])
+
+printMap(expanded)
+print(room)
+##finalMap = expandInMundane(mundane, recursive, expanded)
 
 
-
-print(expanded, len(expanded))
+#printMap(finalMap)
