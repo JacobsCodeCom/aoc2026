@@ -40,5 +40,4 @@ def getPatternLength(barcode):
             return lengthOfPattern
 
 patternLength = getPatternLength(removeNewLines(data))
-print(patternLength)
 submit(patternLength)

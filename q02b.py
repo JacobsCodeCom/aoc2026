@@ -22,11 +22,9 @@ currentLetter = "r" # starting at r
 for letter in sortedData:
     if currentLetter != letter:
         maxDistance += getDistanceBetweenLetters(currentLetter, letter)
-        print("same: " + letter + " - " + str(maxDistance))
         currentLetter = letter
     else:
         maxDistance += 6
         print("different: " + letter + " - " + str(maxDistance))
 
-print(maxDistance)
 submit(maxDistance, part="b", day=2, year=2026)

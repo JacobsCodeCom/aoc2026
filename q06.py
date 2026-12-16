@@ -102,7 +102,7 @@ def getNextNode(seenNodes, currentCenter):
 def getCenter(column):
     return column[int(len(column) / 2)]
 
-def constructGridFromConnections():
+def getCenterNode():
     row = []
     visitedNodes = set()
     getRow(visitedNodes,row)
@@ -115,13 +115,10 @@ def constructGridFromConnections():
         nextNode = getNextNode(visitedNodes, nextNode)
     
 
-    print(row, column)
     middleNode = getCenter(column)
-    print("center", middleNode)
-    submit(middleNode)
+    return middleNode
 
-
-    
 
 deconstructConnections()
-constructGridFromConnections()
+middleNode = getCenterNode()
+submit(middleNode)

@@ -1,7 +1,6 @@
 from aocd import submit, data
 
 # colors: r, o, y, g, b, v
-
 threeExample = "rgbrgbrgbr" # rgb
 twoExample = "?rv" # vr
 fiveExample = "o??v???y" #ovyvo

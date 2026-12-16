@@ -11,6 +11,9 @@ def getDistanceBetweenLetters(letter1, letter2):
 def getDistance():
     sumDistance = 0
 
+    if data[0] != "r":
+        sumDistance += getDistanceBetweenLetters("r", data[0])
+
     for index in range(len(data) - 1):
         letter = data[index]
         nextLetter = data[(index + 1) % len(data)]
@@ -20,6 +23,5 @@ def getDistance():
     return sumDistance
 
 distance = getDistance()
-print(distance)
-#submit(distance, part="a", day=2, year=2026)
+submit(distance, part="a", day=2, year=2026)
 

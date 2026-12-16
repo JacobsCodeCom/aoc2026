@@ -125,19 +125,59 @@ def expandInMundane(mundane, recursive, recursiveToExpand):
 # 126, 126
 # 6, 10 = t
 
-def getRoomFromPos(mundane, recursive, currentPos, currentRoom, sideLength, depth = 1):
-    for i in range(depth + 1):
-        baseRow, baseCol = currentPos
+17,17 - 3, 3
+25, 25
 
-        newRow = baseRow % sideLength + (i * sideLength)
-        newCol = baseCol % sideLength + (i * sideLength)
-        currentPos = (newRow,newCol)
-       # currentRoom = recursive[currentRoom][currentPos]
-        print(currentPos, currentRoom)
+78, 43 - 15, 8 - 3, 1
+3, 1   - 0, 3  - 3, 3 
+125, 125
 
+def getPassableNeighbors(mundane, recursive, currentPos, origRoom, sideLength, maxSide, depth = 1):
+    row, col = currentPos
 
+    top = (row -1, col)
+    left = (row, col - 1)
+    right = (row, col + 1)
+    bottom = (row + 1, col)
 
-    return currentPos
+    # also check outside right, bottom
+    topItem = getItemFromPos(mundane, recursive, top, origRoom, sideLength, depth) if top[0] >= 0 and top[1] >= 0 and top[0] < maxSide and top[1] < maxSide else ""
+    leftItem = getItemFromPos(mundane, recursive, left, origRoom, sideLength, depth)  if left[0] >= 0 and left[1] >= 0 and left[0] < maxSide and left[1] < maxSide else ""
+    rightItem = getItemFromPos(mundane, recursive, right, origRoom, sideLength, depth) if right[0] >= 0 and right[1] >= 0 and right[0] < maxSide and right[1] < maxSide else ""
+    bottomItem = getItemFromPos(mundane, recursive, bottom, origRoom, sideLength, depth) if bottom[0] >= 0 and bottom[1] >= 0 and bottom[0] < maxSide and bottom[1] < maxSide else ""
+
+    result = []
+
+    if topItem == ".":
+        result.append(top)
+    if leftItem == ".":
+        result.append(left)
+    if rightItem == ".":
+        result.append(right)
+    if bottomItem == ".":
+        result.append(bottom)
+
+    return result
+
+def getItemFromPos(mundane, recursive, currentPos, currentRoom, sideLength, depth = 1):
+    listOfPos = []
+
+    for i in range(depth + 2): # extra for mundane
+        listOfPos.append(currentPos)
+        row, col = currentPos
+        row /= sideLength
+        col /= sideLength
+        currentPos = (int(row), int(col))
+
+    for i in range(len(listOfPos) - 1, -1, -1):
+        row, col = listOfPos[i]
+        row = row % sideLength
+        col = col % sideLength
+
+        if i == 0: # last position is for mundane
+            return mundane[currentRoom][(row, col)]
+
+        currentRoom = recursive[currentRoom][row, col]
 
 
 def expandInRecursive(mundane, recursive, currentRoom, depth = 1):
@@ -162,12 +202,20 @@ def expandInRecursive(mundane, recursive, currentRoom, depth = 1):
     return expandInRecursive(mundane, recursive, newRoom, depth - 1)
 
 mundane, recursive = getRooms(data)
+recursiveDepth = 1
 
-room = getRoomFromPos(mundane, recursive, (1,3), "T", 5, 1)
+sideLengthSmallMap = int(math.sqrt(len(recursive["T"])))
+sideLengthBigMap = int(math.pow(int(math.sqrt(len(recursive["T"]))), recursiveDepth + 2))
+
+rooms = ""
+
+for row in range(sideLengthBigMap):
+    room = getItemFromPos(mundane, recursive, (row,0), "T", sideLengthSmallMap, recursiveDepth)
+    n = getPassableNeighbors(mundane, recursive, (row, 0), "T", sideLengthSmallMap, sideLengthBigMap, recursiveDepth)
+    print("currentRoom:", room, (row, 0), n)
+
 expanded = expandInRecursive(mundane, recursive, recursive[startRoom], 1) # expandInMundane(mundane, recursive, recursive[startRoom])
-
 printMap(expanded)
-print(room)
 ##finalMap = expandInMundane(mundane, recursive, expanded)
 
 
