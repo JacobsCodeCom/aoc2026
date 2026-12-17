@@ -132,7 +132,7 @@ def expandInMundane(mundane, recursive, recursiveToExpand):
 3, 1   - 0, 3  - 3, 3 
 125, 125
 
-def getPassableNeighbors(mundane, recursive, currentPos, origRoom, sideLength, maxSide, depth = 1):
+def getPassableNeighbors(mundane, recursive, currentPos, origRoom, sideLength, maxSide, seenNodes, depth = 1):
     row, col = currentPos
 
     top = (row -1, col)
@@ -141,10 +141,10 @@ def getPassableNeighbors(mundane, recursive, currentPos, origRoom, sideLength, m
     bottom = (row + 1, col)
 
     # also check outside right, bottom
-    topItem = getItemFromPos(mundane, recursive, top, origRoom, sideLength, depth) if top[0] >= 0 and top[1] >= 0 and top[0] < maxSide and top[1] < maxSide else ""
-    leftItem = getItemFromPos(mundane, recursive, left, origRoom, sideLength, depth)  if left[0] >= 0 and left[1] >= 0 and left[0] < maxSide and left[1] < maxSide else ""
-    rightItem = getItemFromPos(mundane, recursive, right, origRoom, sideLength, depth) if right[0] >= 0 and right[1] >= 0 and right[0] < maxSide and right[1] < maxSide else ""
-    bottomItem = getItemFromPos(mundane, recursive, bottom, origRoom, sideLength, depth) if bottom[0] >= 0 and bottom[1] >= 0 and bottom[0] < maxSide and bottom[1] < maxSide else ""
+    topItem = getItemFromPos(mundane, recursive, top, origRoom, sideLength, depth) if top not in seenNodes and  top[0] >= 0 and top[1] >= 0 and top[0] < maxSide and top[1] < maxSide else ""
+    leftItem = getItemFromPos(mundane, recursive, left, origRoom, sideLength, depth)  if left not in seenNodes and left[0] >= 0 and left[1] >= 0 and left[0] < maxSide and left[1] < maxSide else ""
+    rightItem = getItemFromPos(mundane, recursive, right, origRoom, sideLength, depth) if right not in seenNodes and right[0] >= 0 and right[1] >= 0 and right[0] < maxSide and right[1] < maxSide else ""
+    bottomItem = getItemFromPos(mundane, recursive, bottom, origRoom, sideLength, depth) if bottom not in seenNodes and bottom[0] >= 0 and bottom[1] >= 0 and bottom[0] < maxSide and bottom[1] < maxSide else ""
 
     result = []
 
@@ -181,7 +181,6 @@ def getItemFromPos(mundane, recursive, currentPos, currentRoom, sideLength, dept
 
 
 def expandInRecursive(mundane, recursive, currentRoom, depth = 1):
-    print(depth)
     if depth == 0:
         return currentRoom
 
@@ -202,6 +201,7 @@ def expandInRecursive(mundane, recursive, currentRoom, depth = 1):
     return expandInRecursive(mundane, recursive, newRoom, depth - 1)
 
 def getAllStartPos(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth):
+    print("getting all start pos")
     result = []
 
     for row in range(sideLengthBigMap):
@@ -211,30 +211,68 @@ def getAllStartPos(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, rec
 
     return result
         
+import heapq, time
+
 def findPathToSafety(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth, allPos):
-    result = [allPos]
-    seenNodes = set()
+    print("finding safety")
+    W = sideLengthBigMap
+    goal_col = W - 1
+    seen = set()
+    heap = []
+    for p in allPos:
+        heapq.heappush(heap, (goal_col - p[1], 0, 0, p))
 
-    while True:
-       # print(seenNodes)
-        lastNodes = result[-1]
+    best_col, pops, t0, last_print = -1, 0, time.time(), 0
 
-        newLastNodes = []
-        for l in lastNodes:
-            neighbors = getPassableNeighbors(mundane, recursive, l, "T", sideLengthSmallMap, sideLengthBigMap, recursiveDepth) #getNeighbors(grid, seenNodes, l)
-            for n in neighbors:
-                if n[1] == sideLengthSmallMap:
-                    return len(result)
-            newLastNodes.extend(neighbors)
-            seenNodes.update(neighbors)
-        result.append(newLastNodes)
+    while heap:
+        f, _, g, pos = heapq.heappop(heap)
+        if pos in seen:
+            continue
+        seen.add(pos)
+        pops += 1
+        if pops % 5_000_000 == 0:
+            print(f"  ...visited={pops:,}  f={f:,}  g={g:,}  col={pos[1]:,}  heap={len(heap):,}  "
+                f"{(time.time()-t0)/60:.1f} min", flush=True)
+
+        if pos[1] > best_col:
+            best_col = pos[1]
+            if best_col - last_print >= 10_000:   # print every 10k columns of progress
+                last_print = best_col
+                el = time.time() - t0
+                pct = best_col / goal_col * 100
+                eta = el / max(pct, 1e-9) * (100 - pct)
+                print(f"best col {best_col:,}/{goal_col:,} ({pct:.2f}%)  steps={g:,}  "
+                      f"row={pos[0]:,}  visited={pops:,}  {el/60:.1f} min  ETA~{eta/60:.0f} min", flush=True)
+
+        if pos[1] == goal_col:
+            return g
+        for n in getPassableNeighbors(mundane, recursive, pos, "T", sideLengthSmallMap, W, seen, recursiveDepth):
+            ng = g + 1
+            heapq.heappush(heap, (ng + goal_col - n[1], -ng, ng, n))
+
+def printNewWay(mundane, recursive, sideLengthSmallMap, sideLengthBigMap, recursiveDepth, startRoom = "T"):
+    for row in range(sideLengthBigMap):
+        rowStr = ""
+        for col in range(sideLengthBigMap):
+            pos = (row, col)
+            rowStr += getItemFromPos(mundane, recursive, pos, startRoom, sideLengthSmallMap, recursiveDepth)
+        print(rowStr)
 
 
 mundane, recursive = getRooms(data)
-recursiveDepth = 0
+recursiveDepth = 8
 
 sideLengthSmallMap = int(math.sqrt(len(recursive["T"])))
 sideLengthBigMap = int(math.pow(int(math.sqrt(len(recursive["T"]))), recursiveDepth + 2))
+
+#printNewWay(mundane, recursive, sideLengthSmallMap, sideLengthBigMap, recursiveDepth, "T")
+
+
+test1 = (12, 4)
+test2 = (18, 2)
+
+#item1 = getItemFromPos(mundane, recursive, test1, "T", sideLengthSmallMap, recursiveDepth)
+#print("item1", item1, "test1pos", test1, getPassableNeighbors(mundane, recursive, test1, "T", sideLengthSmallMap, sideLengthBigMap, recursiveDepth))
 
 startPos = getAllStartPos(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth)
 lengthOfPath = findPathToSafety(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth, startPos)
