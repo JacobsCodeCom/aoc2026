@@ -211,44 +211,27 @@ def getAllStartPos(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, rec
 
     return result
         
-import heapq, time
-
 def findPathToSafety(mundane, recursive, sideLengthBigMap, sideLengthSmallMap, recursiveDepth, allPos):
-    print("finding safety")
-    W = sideLengthBigMap
-    goal_col = W - 1
-    seen = set()
-    heap = []
-    for p in allPos:
-        heapq.heappush(heap, (goal_col - p[1], 0, 0, p))
+    print("finding path to safety")
+    result = [allPos]
+    seenNodes = set()
+    seenNodes.update(result[0])
 
-    best_col, pops, t0, last_print = -1, 0, time.time(), 0
+    while True:
+       # print(seenNodes)
+        lastNodes = result[-1]
 
-    while heap:
-        f, _, g, pos = heapq.heappop(heap)
-        if pos in seen:
-            continue
-        seen.add(pos)
-        pops += 1
-        if pops % 5_000_000 == 0:
-            print(f"  ...visited={pops:,}  f={f:,}  g={g:,}  col={pos[1]:,}  heap={len(heap):,}  "
-                f"{(time.time()-t0)/60:.1f} min", flush=True)
-
-        if pos[1] > best_col:
-            best_col = pos[1]
-            if best_col - last_print >= 10_000:   # print every 10k columns of progress
-                last_print = best_col
-                el = time.time() - t0
-                pct = best_col / goal_col * 100
-                eta = el / max(pct, 1e-9) * (100 - pct)
-                print(f"best col {best_col:,}/{goal_col:,} ({pct:.2f}%)  steps={g:,}  "
-                      f"row={pos[0]:,}  visited={pops:,}  {el/60:.1f} min  ETA~{eta/60:.0f} min", flush=True)
-
-        if pos[1] == goal_col:
-            return g
-        for n in getPassableNeighbors(mundane, recursive, pos, "T", sideLengthSmallMap, W, seen, recursiveDepth):
-            ng = g + 1
-            heapq.heappush(heap, (ng + goal_col - n[1], -ng, ng, n))
+        newLastNodes = []
+        for l in lastNodes:
+            neighbors = getPassableNeighbors(mundane, recursive, l, "T", sideLengthSmallMap, sideLengthBigMap, seenNodes, recursiveDepth) #getNeighbors(grid, seenNodes, l)
+            for n in neighbors:
+                if n[1] % 100 == 0:
+                    print(n)
+                if n[1] == sideLengthBigMap - 1:
+                    return len(result)
+            newLastNodes.extend(neighbors)
+            seenNodes.update(neighbors)
+        result.append(newLastNodes)
 
 def printNewWay(mundane, recursive, sideLengthSmallMap, sideLengthBigMap, recursiveDepth, startRoom = "T"):
     for row in range(sideLengthBigMap):
